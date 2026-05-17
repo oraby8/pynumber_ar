@@ -9,6 +9,7 @@ def cardinal_fst():
 @pytest.mark.parametrize(
     "input_str, expected",
     [
+        ('cardinal { integer: "0" }', "zero"),
         ('cardinal { integer: "1" }', "one"),
         ('cardinal { integer: "5" }', "five"),
         ('cardinal { integer: "9" }', "nine"),
@@ -22,10 +23,10 @@ def test_en_cardinal_verbalizer_positive(cardinal_fst, input_str, expected):
     "input_str",
     [
         'cardinal { integer: "10" }', 
-        'cardinal { integer: "0" }',  
         'cardinal { decimal: "5" }',  
     ]
 )
 def test_en_cardinal_verbalizer_negative(cardinal_fst, input_str):
     with pytest.raises(pynini.FstOpError):
         pynini.shortestpath(input_str @ cardinal_fst).string()
+
