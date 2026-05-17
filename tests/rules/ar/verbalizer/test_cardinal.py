@@ -1,0 +1,26 @@
+import pytest
+import pynini
+from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst
+
+@pytest.mark.parametrize("input_str, expected", [
+    ('cardinal { integer: "٠" }', "صفر"),
+    ('cardinal { integer: "١" }', "واحد"),
+    ('cardinal { integer: "٥" }', "خمسة"),
+])
+def test_ar_cardinal_verbalizer_positive(input_str, expected):
+    verbalizer = CardinalVerbalizerFst()
+    fst = verbalizer.fst
+    
+    output = pynini.shortestpath(input_str @ fst).string()
+    assert output == expected
+
+@pytest.mark.parametrize("input_str", [
+    'cardinal { integer: "A" }',
+    'decimal { integer: "٥" }',
+])
+def test_ar_cardinal_verbalizer_negative(input_str):
+    verbalizer = CardinalVerbalizerFst()
+    fst = verbalizer.fst
+    
+    with pytest.raises(pynini.FstOpError):
+        pynini.shortestpath(input_str @ fst).string()
