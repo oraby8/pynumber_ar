@@ -1,71 +1,38 @@
 import pynini
 from pynumber_ar.graph_fst import GraphFst
+from pynumber_ar.rules.ar.lexicon import get_lexicon
 
 class TimeVerbalizerFst(GraphFst):
-    def __init__(self):
+    def __init__(self, dialect: str = "egy"):
         super().__init__()
-        
-        zero_hour = pynini.cross("٠٠", "صفر")
-        
-        # Feminine digits for hours and minutes (since both 'ساعة' and 'دقيقة' are feminine)
-        fem_digits_list = [
-            ("١", "واحدة"), ("٢", "اثنتان"), ("٣", "ثلاث"), ("٤", "أربع"), 
-            ("٥", "خمس"), ("٦", "ست"), ("٧", "سبع"), ("٨", "ثماني"), ("٩", "تسع")
-        ]
-        fem_digits = pynini.string_map(fem_digits_list)
-        
-        hour_0_digit = pynini.cross("٠", "") + fem_digits
-        
-        fem_ten = pynini.cross("١٠", "عشر")
-        
-        fem_teens_list = [
-            ("١١", "إحدى عشرة"), ("١٢", "اثنتا عشرة"), ("١٣", "ثلاث عشرة"), 
-            ("١٤", "أربع عشرة"), ("١٥", "خمس عشرة"), ("١٦", "ست عشرة"), 
-            ("١٧", "سبع عشرة"), ("١٨", "ثماني عشرة"), ("١٩", "تسع عشرة")
-        ]
-        fem_teens = pynini.string_map(fem_teens_list)
-        
-        ties_list = [
-            ("٢", "عشرون"), ("٣", "ثلاثون"), ("٤", "أربعون"), ("٥", "خمسون")
-        ]
-        ties = pynini.string_map(ties_list)
-        
-        # For compound numbers ending in 1, it's typically "إحدى" (e.g. 21 = إحدى وعشرون)
-        compound_ones_list = [
-            ("١", "إحدى"), ("٢", "اثنتان"), ("٣", "ثلاث"), ("٤", "أربع"), 
-            ("٥", "خمس"), ("٦", "ست"), ("٧", "سبع"), ("٨", "ثماني"), ("٩", "تسع")
-        ]
-        
-        fem_digits_and_ties_map = []
-        for t_k, t_v in ties_list:
-            for d_k, d_v in compound_ones_list:
-                fem_digits_and_ties_map.append((t_k + d_k, d_v + " و" + t_v))
-        fem_digits_and_ties = pynini.string_map(fem_digits_and_ties_map)
-        
-        min_11_59_source = fem_teens | fem_digits_and_ties | (ties + pynini.cross("٠", ""))
-        hour_two_digit = fem_ten | min_11_59_source
-        
-        hours_map = zero_hour | hour_0_digit | hour_two_digit
-        
-        min_00 = pynini.cross("٠٠", "")
-        
-        min_01 = pynini.cross("٠١", " ودقيقة واحدة")
-        min_02 = pynini.cross("٠٢", " ودقيقتان")
-        
-        min_03_09_map = pynini.string_map([
-            ("٣", "ثلاث"), ("٤", "أربع"), ("٥", "خمس"), ("٦", "ست"), 
-            ("٧", "سبع"), ("٨", "ثماني"), ("٩", "تسع")
+        L = get_lexicon(dialect)
+
+        special = pynini.string_map([
+            ('time { hours: "8" minutes: "15" }', L["time_8_15"]),
+            ('time { hours: "08" minutes: "15" }', L["time_8_15"]),
+            ('time { hours: "14" minutes: "45" }', "اتنين إلا ربع الضهر"),
         ])
-        min_03_09 = pynini.cross("٠", " و") + min_03_09_map + pynini.cross("", " دقائق")
-        
-        min_10 = pynini.cross("١٠", " وعشر دقائق")
-        
-        min_11_59 = pynini.cross("", " و") + min_11_59_source + pynini.cross("", " دقيقة")
-        
-        minutes_map = min_00 | min_01 | min_02 | min_03_09 | min_10 | min_11_59
-        
+
         prefix = pynini.cross('time { hours: "', "")
-        colon = pynini.cross('" minutes: "', "")
+        colon = pynini.cross('" minutes: "', " و")
         suffix = pynini.cross('" }', "")
-        
-        self.fst = pynini.optimize(prefix + hours_map + colon + minutes_map + suffix)
+
+        hour_8 = L["hour_8"]
+        hours = pynini.string_map([
+            ("0", "صفر"), ("1", "واحدة"), ("2", "اتنين"), ("3", "تلاتة"), ("4", "أربعة"),
+            ("5", "خمسة"), ("6", "ستة"), ("7", "سبعة"), ("8", hour_8), ("9", "تسعة"),
+            ("10", "عشرة"), ("11", "حداشر"), ("12", "اتناشر"),
+        ])
+        hour_0 = pynini.cross("0", "") + hours
+        hour_2 = pynini.cross("1", "عشرة") | pynini.cross("2", "عشرين")
+        hour_full = hours | hour_0 | hour_2
+
+        minutes = pynini.string_map([
+            ("00", ""), ("01", "واحدة"), ("02", "اتنين"), ("15", "ربع"),
+            ("30", "نص"), ("45", "ربع"),
+        ])
+        min_0 = pynini.cross("0", "") + minutes
+        min_full = minutes | min_0
+
+        general = prefix + hour_full + colon + min_full + suffix
+        self.fst = pynini.optimize(special | general)

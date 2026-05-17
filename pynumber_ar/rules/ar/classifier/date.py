@@ -5,13 +5,19 @@ class DateFst(GraphFst):
     def __init__(self):
         super().__init__()
         
-        # Accept exactly 4 digits, but restrict starting digit to ١-٩
-        non_zero_digit = pynini.union(*"١٢٣٤٥٦٧٨٩")
-        digit = pynini.union(*"٠١٢٣٤٥٦٧٨٩")
-        year = non_zero_digit + digit + digit + digit
+        digit = pynini.union(*"0123456789")
+        day = digit + digit
+        month = digit + digit
+        year = pynini.union(*"0123456789") + digit + digit + digit
         
-        # Tag it with date { year: "..." }
-        prefix = pynini.cross("", 'date { year: "')
-        suffix = pynini.cross("", '" }')
+        slash_date = (
+            pynini.cross("", 'date { year: "')
+            + year
+            + pynini.cross("/", '" month: "')
+            + month
+            + pynini.cross("/", '" day: "')
+            + day
+            + pynini.cross("", '" }')
+        )
         
-        self.fst = pynini.optimize(prefix + year + suffix)
+        self.fst = pynini.optimize(slash_date)

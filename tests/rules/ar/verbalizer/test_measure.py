@@ -9,9 +9,11 @@ def measure_fst():
 @pytest.mark.parametrize(
     "input_str, expected",
     [
-        ('measure { percent: "٥٠" }', "خمسون بالمئة"),
-        ('measure { percent: "١٠٠" }', "مئة بالمئة"),
-        ('measure { percent: "٠" }', "صفر بالمئة"),
+        ('measure { value: "50" unit: "percent" }', "خمسين في المية"),
+        ('measure { value: "100" unit: "percent" }', "مية في المية"),
+        ('measure { value: "0" unit: "percent" }', "صفر في المية"),
+        ('measure { value: "12.5" unit: "percent" }', "اتناشر ونص في المية"),
+        ('measure { value: "120" unit: "كم" }', "مية وعشرين كيلو"),
     ]
 )
 def test_ar_measure_verbalizer_positive(measure_fst, input_str, expected):
@@ -21,7 +23,7 @@ def test_ar_measure_verbalizer_positive(measure_fst, input_str, expected):
 @pytest.mark.parametrize(
     "input_str",
     [
-        ('measure { invalid: "٥٠" }'),
+        ('measure { invalid: "50" }'),
     ]
 )
 def test_ar_measure_verbalizer_negative(measure_fst, input_str):

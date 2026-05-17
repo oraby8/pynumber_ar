@@ -25,7 +25,7 @@ def test_engine_sentence_level_en():
 
 def test_engine_sentence_level_ar():
     from pynumber_ar.engine import normalize
-    assert normalize("عندي ٥ تفاحات", lang="ar") == "عندي خمسة تفاحات"
+    assert normalize("عندي 5 تفاحات", lang="ar") == "عندي خمسة تفاحات"
 
 def test_engine_decimal_en():
     from pynumber_ar.engine import normalize
@@ -38,8 +38,8 @@ def test_engine_ordinal_ar():
 
 def test_engine_decimal_ar():
     from pynumber_ar.engine import normalize
-    assert normalize("٣.١٤", lang="ar") == "ثلاثة فاصلة واحد أربعة"
-    assert normalize("النسبة هي ٣.١٤", lang="ar") == "النسبة هي ثلاثة فاصلة واحد أربعة"
+    assert normalize("٣.١٤", lang="ar") == "تلاتة فاصلة واحد أربعة"
+    assert normalize("النسبة هي ٣.١٤", lang="ar") == "النسبة هي تلاتة فاصلة واحد أربعة"
 
 def test_engine_measure_en():
     from pynumber_ar.engine import normalize
@@ -47,7 +47,7 @@ def test_engine_measure_en():
 
 def test_engine_measure_ar():
     from pynumber_ar.engine import normalize
-    assert normalize("٥٠%", lang="ar") == "خمسون بالمئة"
+    assert normalize("٥٠%", lang="ar") == "خمسين في المية"
 
 def test_engine_currency_en():
     from pynumber_ar.engine import normalize
@@ -55,7 +55,7 @@ def test_engine_currency_en():
 
 def test_engine_currency_ar():
     from pynumber_ar.engine import normalize
-    assert normalize("٥$", lang="ar") == "خمسة دولارات"
+    assert normalize("٥$", lang="ar") == "خمسة دولار"
 
 def test_engine_time_en():
     from pynumber_ar.engine import normalize
@@ -63,7 +63,7 @@ def test_engine_time_en():
 
 def test_engine_time_ar():
     from pynumber_ar.engine import normalize
-    assert normalize("١٠:٣٠", lang="ar") == "عشر وثلاثون دقيقة"
+    assert normalize("١٠:٣٠", lang="ar") == "عشرة ونص"
 
 def test_engine_date_en():
     from pynumber_ar.engine import normalize
@@ -71,5 +71,25 @@ def test_engine_date_en():
 
 def test_engine_date_ar():
     from pynumber_ar.engine import normalize
-    assert normalize("٢٠٢٣", lang="ar") == "ألفان وثلاثة وعشرون"
+    assert normalize("٢٠٢٣", lang="ar") == "ألفين وتلاتة وعشرين"
+
+def test_engine_sentence_currency_thousands_ar():
+    text = "برأس مال حوالي 275,000 درهم، ومن أول شهر دخل علينا تقريباً 48,500 درهم"
+    expected = (
+        "برأس مال حوالي متين وخمسة وسبعين ألف درهم، "
+        "ومن أول شهر دخل علينا تقريباً تمانية وأربعين ألف وخمسمية درهم"
+    )
+    assert normalize(text, lang="ar") == expected
+
+
+def test_engine_dialect_uae():
+    assert normalize("عندي 15 دقيقة", lang="ar", dialect="uae") == "عندي خمسطعش دقيقة"
+    assert normalize("نسبة الإنجاز 99%", lang="ar", dialect="uae") == (
+        "نسبة الإنجاز تسعة وتسعين بالمية"
+    )
+
+
+def test_engine_dialect_aliases():
+    assert normalize("عندي 15 دقيقة", lang="ar", dialect="egyptian") == "عندي خمستاشر دقيقة"
+    assert normalize("عندي 15 دقيقة", lang="ar", dialect="ksa") == "عندي خمسطعش دقيقة"
 

@@ -5,18 +5,33 @@ class CurrencyFst(GraphFst):
     def __init__(self):
         super().__init__()
         
-        digit = pynini.union(*"٠١٢٣٤٥٦٧٨٩")
+        digit = pynini.union(*"0123456789")
         integer = pynini.closure(digit, 1)
-        
-        opt_space = pynini.closure(pynini.accep(" "), 0, 1)
+        group3 = digit + digit + digit
+        integer_with_thousands_commas = pynini.closure(digit, 1) + pynini.closure(
+            pynini.cross(",", "") + group3, 1
+        )
         
         prefix = pynini.cross("", 'currency { integer_part: "')
-        suffix_dollar = opt_space + pynini.cross("$", '" currency: "$" }')
-        suffix_dirham = opt_space + pynini.cross("درهم", '" currency: "درهم" }') | pynini.cross(" درهم", '" currency: "درهم" }') # to allow " درهم" and "درهم"
+        suffix = pynini.union(
+            pynini.cross(" دولار", '" currency: "دولار" }'),
+            pynini.cross("دولار", '" currency: "دولار" }'),
+            pynini.cross(" درهم", '" currency: "درهم" }'),
+            pynini.cross("درهم", '" currency: "درهم" }'),
+            pynini.cross(" ريال", '" currency: "ريال" }'),
+            pynini.cross("ريال", '" currency: "ريال" }'),
+            pynini.cross(" جنيه", '" currency: "جنيه" }'),
+            pynini.cross("جنيه", '" currency: "جنيه" }'),
+            pynini.cross(" دينار", '" currency: "دينار" }'),
+            pynini.cross("دينار", '" currency: "دينار" }'),
+            pynini.cross("$", '" currency: "$" }'),
+        )
         
-        pattern1 = prefix + integer + (suffix_dollar | suffix_dirham)
+        int_body = integer | integer_with_thousands_commas
+        pattern_int = prefix + int_body + suffix
         
         frac_sep = pynini.cross(pynini.union(".", ",", "٫"), '" fractional_part: "')
-        pattern2 = prefix + integer + frac_sep + integer + (suffix_dollar | suffix_dirham)
+        frac_part = digit + pynini.closure(digit, 0, 1)
+        pattern_decimal = prefix + integer + frac_sep + frac_part + suffix
         
-        self.fst = pynini.optimize(pattern1 | pattern2)
+        self.fst = pynini.optimize(pattern_int | pattern_decimal)

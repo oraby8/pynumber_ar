@@ -7,9 +7,9 @@ def cardinal_fst():
     return CardinalFst().fst
 
 @pytest.mark.parametrize("input_str, expected_output", [
-    ("١٢٣", 'cardinal { integer: "١٢٣" }'),
-    ("٠", 'cardinal { integer: "٠" }'),
-    ("٩٨٧٦٥٤٣٢١٠", 'cardinal { integer: "٩٨٧٦٥٤٣٢١٠" }'),
+    ("123", 'cardinal { integer: "123" }'),
+    ("0", 'cardinal { integer: "0" }'),
+    ("9876543210", 'cardinal { integer: "9876543210" }'),
 ])
 def test_ar_cardinal_classifier_positive(cardinal_fst, input_str, expected_output):
     output = pynini.shortestpath(input_str @ cardinal_fst).string()
@@ -17,9 +17,8 @@ def test_ar_cardinal_classifier_positive(cardinal_fst, input_str, expected_outpu
 
 @pytest.mark.parametrize("input_str", [
     "abc",
-    "١٢٣a",
-    " ٠ ",
-    "123",
+    "123a",
+    " 0 ",
 ])
 def test_ar_cardinal_classifier_negative(cardinal_fst, input_str):
     with pytest.raises(pynini.FstOpError):

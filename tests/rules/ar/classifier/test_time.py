@@ -8,20 +8,20 @@ def classifier_fst():
     return classifier.fst
 
 @pytest.mark.parametrize("input_str,expected_output", [
-    ("١٠:٣٠", 'time { hours: "١٠" minutes: "٣٠" }'),
-    ("٠١:٠٥", 'time { hours: "٠١" minutes: "٠٥" }'),
-    ("١٢:٠٠", 'time { hours: "١٢" minutes: "٠٠" }'),
-    ("٢٣:٥٩", 'time { hours: "٢٣" minutes: "٥٩" }'),
+    ("10:30", 'time { hours: "10" minutes: "30" }'),
+    ("01:05", 'time { hours: "01" minutes: "05" }'),
+    ("12:00", 'time { hours: "12" minutes: "00" }'),
+    ("23:59", 'time { hours: "23" minutes: "59" }'),
 ])
 def test_ar_time_classifier_positive(classifier_fst, input_str, expected_output):
     output = pynini.shortestpath(input_str @ classifier_fst).string()
     assert output == expected_output
 
 @pytest.mark.parametrize("invalid_str", [
-    "١٠:٦٠",
-    "٢٤:٠٠",
-    "٢٥:٣٠",
-    "١:٥",
+    "10:60",
+    "24:00",
+    "25:30",
+    "1:5",
     "abc",
 ])
 def test_ar_time_classifier_negative(classifier_fst, invalid_str):

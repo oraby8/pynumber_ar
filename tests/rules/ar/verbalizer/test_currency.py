@@ -9,10 +9,12 @@ def verbalizer_fst():
 @pytest.mark.parametrize(
     "input_str, expected",
     [
-        ('currency { integer_part: "٥" currency: "$" }', "خمسة دولارات"),
-        ('currency { integer_part: "٥٠" currency: "درهم" }', "خمسون درهما"),
-        ('currency { integer_part: "٥" fractional_part: "٥٠" currency: "$" }', "خمسة دولارات وخمسون سنت"),
-        ('currency { integer_part: "٥٠" fractional_part: "٧٥" currency: "درهم" }', "خمسون درهما وخمسة وسبعون فلس"),
+        ('currency { integer_part: "5" currency: "$" }', "خمسة دولار"),
+        ('currency { integer_part: "50" currency: "درهم" }', "خمسين درهم"),
+        ('currency { integer_part: "5" fractional_part: "50" currency: "$" }', "خمسة فاصلة خمسين دولار"),
+        ('currency { integer_part: "50" fractional_part: "75" currency: "درهم" }', "خمسين فاصلة خمسة وسبعين درهم"),
+        ('currency { integer_part: "275000" currency: "درهم" }', "متين وخمسة وسبعين ألف درهم"),
+        ('currency { integer_part: "48500" currency: "درهم" }', "تمانية وأربعين ألف وخمسمية درهم"),
     ]
 )
 def test_ar_currency_verbalizer_positive(verbalizer_fst, input_str, expected):
@@ -22,7 +24,7 @@ def test_ar_currency_verbalizer_positive(verbalizer_fst, input_str, expected):
 @pytest.mark.parametrize(
     "input_str",
     [
-        ('currency { invalid: "٥" }'),
+        ('currency { invalid: "5" }'),
     ]
 )
 def test_ar_currency_verbalizer_negative(verbalizer_fst, input_str):

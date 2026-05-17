@@ -1,5 +1,11 @@
 import pynini
 import logging
+import re
+
+from pynumber_ar.dialects import normalize_dialect
+from pynumber_ar.digits import strip_thousands_commas, to_western_digits
+
+_LAM_FUSION_RE = re.compile(r"لـ\s+")
 
 logger = logging.getLogger(__name__)
 
@@ -13,8 +19,9 @@ for i in range(1, 256):
 sigma_star = pynini.closure(_chars).optimize()
 
 class TextNormalizer:
-    def __init__(self, lang: str = "en"):
+    def __init__(self, lang: str = "en", dialect: str = "egy"):
         self.lang = lang
+        self.dialect = normalize_dialect(dialect) if lang == "ar" else "egy"
         self.classifier = None
         self.verbalizer = None
         self._load_fsts()
@@ -36,10 +43,8 @@ class TextNormalizer:
             from pynumber_ar.rules.en.classifier.date import DateFst as EnDateClassifier
             from pynumber_ar.rules.en.verbalizer.date import DateVerbalizerFst as EnDateVerbalizer
             
-            # Penalize cardinal and ordinal classifiers slightly so decimal takes precedence for overlaps
             w = pynini.accep("", weight=0.1)
             
-            # Combine classifiers
             class_fst = (
                 (w + EnCardinalClassifier().fst) |
                 (w + EnOrdinalClassifier().fst) |
@@ -50,7 +55,6 @@ class TextNormalizer:
                 EnDateClassifier().fst
             )
             
-            # Combine verbalizers (we also need cdrewrite on verbalizers so the non-tag text passes through)
             verb_fst = (
                 EnCardinalVerbalizer().fst |
                 EnOrdinalVerbalizer().fst |
@@ -61,7 +65,6 @@ class TextNormalizer:
                 EnDateVerbalizer().fst
             )
             
-            # Apply cdrewrite
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
             cd_verb = pynini.cdrewrite(verb_fst, "", "", sigma_star)
             
@@ -69,6 +72,7 @@ class TextNormalizer:
             self.verbalizer = pynini.optimize(cd_verb)
             
         elif self.lang == "ar":
+            d = self.dialect
             from pynumber_ar.rules.ar.classifier.cardinal import CardinalFst as ArCardinalClassifier
             from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst as ArCardinalVerbalizer
             from pynumber_ar.rules.ar.classifier.ordinal import OrdinalFst as ArOrdinalClassifier
@@ -83,26 +87,35 @@ class TextNormalizer:
             from pynumber_ar.rules.ar.verbalizer.time import TimeVerbalizerFst as ArTimeVerbalizer
             from pynumber_ar.rules.ar.classifier.date import DateFst as ArDateClassifier
             from pynumber_ar.rules.ar.verbalizer.date import DateVerbalizerFst as ArDateVerbalizer
+            from pynumber_ar.rules.ar.classifier.digit_sequence import DigitSequenceFst as ArDigitSeqClassifier
+            from pynumber_ar.rules.ar.verbalizer.digit_sequence import DigitSequenceVerbalizerFst as ArDigitSeqVerbalizer
+            from pynumber_ar.rules.ar.classifier.alphanumeric import AlphanumericFst as ArAlphanumericClassifier
+            from pynumber_ar.rules.ar.verbalizer.alphanumeric import AlphanumericVerbalizerFst as ArAlphanumericVerbalizer
             
             w = pynini.accep("", weight=0.1)
+            prefer = pynini.accep("", weight=0.01)
             
             class_fst = (
+                (prefer + ArDigitSeqClassifier().fst) |
+                (prefer + ArAlphanumericClassifier().fst) |
+                (prefer + ArCurrencyClassifier().fst) |
+                (prefer + ArMeasureClassifier().fst) |
+                (prefer + ArDateClassifier().fst) |
+                (prefer + ArTimeClassifier().fst) |
+                (prefer + ArDecimalClassifier().fst) |
                 (w + ArCardinalClassifier().fst) |
-                (w + ArOrdinalClassifier().fst) |
-                ArDecimalClassifier().fst |
-                ArMeasureClassifier().fst |
-                ArCurrencyClassifier().fst |
-                ArTimeClassifier().fst |
-                ArDateClassifier().fst
+                (w + ArOrdinalClassifier().fst)
             )
             verb_fst = (
-                ArCardinalVerbalizer().fst |
+                ArCardinalVerbalizer(dialect=d).fst |
                 ArOrdinalVerbalizer().fst |
-                ArDecimalVerbalizer().fst |
-                ArMeasureVerbalizer().fst |
-                ArCurrencyVerbalizer().fst |
-                ArTimeVerbalizer().fst |
-                ArDateVerbalizer().fst
+                ArDecimalVerbalizer(dialect=d).fst |
+                ArMeasureVerbalizer(dialect=d).fst |
+                ArCurrencyVerbalizer(dialect=d).fst |
+                ArTimeVerbalizer(dialect=d).fst |
+                ArDateVerbalizer(dialect=d).fst |
+                ArDigitSeqVerbalizer(dialect=d).fst |
+                ArAlphanumericVerbalizer().fst
             )
             
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
@@ -114,22 +127,32 @@ class TextNormalizer:
     def normalize(self, text: str) -> str:
         if not self.classifier or not self.verbalizer:
             return text
-            
-        # Composition pipeline
-        output_fst = pynini.escape(text) @ self.classifier @ self.verbalizer
+
+        text = strip_thousands_commas(to_western_digits(text))
+
         try:
-            result = pynini.shortestpath(output_fst).string()
-            # If internal tags leaked out, the verbalizer failed to parse them. Fallback to original text.
-            internal_tags = ("cardinal {", "ordinal {", "decimal {", "measure {")
+            tagged = pynini.shortestpath(pynini.escape(text) @ self.classifier)
+            result = pynini.shortestpath(tagged @ self.verbalizer).string()
+            internal_tags = (
+                "cardinal {", "ordinal {", "decimal {", "measure {", "currency {",
+                "time {", "date {", "digit_sequence {", "alphanumeric {",
+            )
             if any(tag in result for tag in internal_tags) and not any(tag in text for tag in internal_tags):
                 return text
-            return result
+            return _LAM_FUSION_RE.sub("ل", result)
         except pynini.FstOpError as e:
-            logger.debug(f"Failed to normalize token '{text}' for lang '{self.lang}': {e}")
+            logger.debug(
+                f"Failed to normalize '{text}' lang={self.lang} dialect={self.dialect}: {e}"
+            )
             return text
 
-_default_normalizers = {}
-def normalize(text: str, lang: str = "en") -> str:
-    if lang not in _default_normalizers:
-        _default_normalizers[lang] = TextNormalizer(lang=lang)
-    return _default_normalizers[lang].normalize(text)
+_default_normalizers: dict[tuple[str, str], TextNormalizer] = {}
+
+
+def normalize(text: str, lang: str = "en", dialect: str = "egy") -> str:
+    """Normalize text for TTS. Arabic supports dialects: egy, uae, sau."""
+    d = normalize_dialect(dialect) if lang == "ar" else "egy"
+    key = (lang, d)
+    if key not in _default_normalizers:
+        _default_normalizers[key] = TextNormalizer(lang=lang, dialect=d)
+    return _default_normalizers[key].normalize(text)

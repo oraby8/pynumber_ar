@@ -5,12 +5,14 @@ class TimeFst(GraphFst):
     def __init__(self):
         super().__init__()
         
-        ar_digits = "٠١٢٣٤٥٦٧٨٩"
-        hour_01 = pynini.union("٠", "١") + pynini.union(*ar_digits)
-        hour_2 = pynini.accep("٢") + pynini.union(*"٠١٢٣")
-        hours = hour_01 | hour_2
+        digit = pynini.union(*"0123456789")
+        hour_1 = digit
+        hour_01 = pynini.union("0", "1") + digit
+        hour_2 = pynini.accep("2") + pynini.union(*"0123")
+        hours = hour_1 | hour_01 | hour_2
         
-        minutes = pynini.union(*"٠١٢٣٤٥") + pynini.union(*ar_digits)
+        minute_tens = pynini.union(*"012345")
+        minutes = minute_tens + digit
         
         prefix = pynini.cross("", 'time { hours: "')
         colon = pynini.cross(":", '" minutes: "')

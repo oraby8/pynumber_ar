@@ -3,22 +3,21 @@ from pynumber_ar.graph_fst import GraphFst
 from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst
 
 class CurrencyVerbalizerFst(GraphFst):
-    def __init__(self):
+    def __init__(self, dialect: str = "egy"):
         super().__init__()
-        
-        cardinal = CardinalVerbalizerFst()
+        cardinal = CardinalVerbalizerFst(dialect=dialect)
         numbers_fst = cardinal.numbers_fst
-        
         delete_prefix = pynini.cross('currency { integer_part: "', "")
-        
-        currency_map_int = pynini.string_map([
-            ('" currency: "$" }', " دولارات"),
-            ('" currency: "درهم" }', " درهما")
+        currency_suffix = pynini.string_map([
+            ('" currency: "دولار" }', " دولار"),
+            ('" currency: "درهم" }', " درهم"),
+            ('" currency: "ريال" }', " ريال"),
+            ('" currency: "جنيه" }', " جنيه"),
+            ('" currency: "دينار" }', " دينار"),
+            ('" currency: "$" }', " دولار"),
         ])
-        
-        int_only = delete_prefix + numbers_fst + currency_map_int
-        
-        dollar_path = delete_prefix + numbers_fst + pynini.cross('" fractional_part: "', " دولارات و") + numbers_fst + pynini.cross('" currency: "$" }', " سنت")
-        dirham_path = delete_prefix + numbers_fst + pynini.cross('" fractional_part: "', " درهما و") + numbers_fst + pynini.cross('" currency: "درهم" }', " فلس")
-        
-        self.fst = pynini.optimize(int_only | dollar_path | dirham_path)
+        strip_space = pynini.closure(pynini.accep(" "), 0, 1)
+        int_only = delete_prefix + numbers_fst + strip_space + currency_suffix
+        frac_sep = pynini.cross('" fractional_part: "', " فاصلة ")
+        decimal_currency = delete_prefix + numbers_fst + frac_sep + numbers_fst + currency_suffix
+        self.fst = pynini.optimize(int_only | decimal_currency)

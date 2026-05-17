@@ -5,9 +5,7 @@ class CardinalFst(GraphFst):
     def __init__(self):
         super().__init__()
         
-        # Accept Arabic digits
-        arabic_digits = "٠١٢٣٤٥٦٧٨٩"
-        digit = pynini.union(*arabic_digits)
+        digit = pynini.union(*"0123456789")
         integer = pynini.closure(digit, 1)
         
         prefix = pynini.cross("", 'cardinal { integer: "')

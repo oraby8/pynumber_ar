@@ -8,23 +8,22 @@ def decimal_fst():
     return classifier.fst
 
 @pytest.mark.parametrize("input_str, expected", [
-    ("٣.١٤", 'decimal { integer_part: "٣" fractional_part: "١٤" }'),
-    ("٣،١٤", 'decimal { integer_part: "٣" fractional_part: "١٤" }'),
-    ("٠.٥", 'decimal { integer_part: "٠" fractional_part: "٥" }'),
-    ("١٠٠،٩٩", 'decimal { integer_part: "١٠٠" fractional_part: "٩٩" }')
+    ("3.14", 'decimal { integer_part: "3" fractional_part: "14" }'),
+    ("3،14", 'decimal { integer_part: "3" fractional_part: "14" }'),
+    ("0.5", 'decimal { integer_part: "0" fractional_part: "5" }'),
+    ("100،99", 'decimal { integer_part: "100" fractional_part: "99" }')
 ])
 def test_ar_decimal_classifier(decimal_fst, input_str, expected):
     output = pynini.shortestpath(input_str @ decimal_fst).string()
     assert output == expected
 
 @pytest.mark.parametrize("input_str", [
-    ("٣"),
-    (".١٤"),
-    ("،١٤"),
-    ("٣."),
-    ("٣،"),
+    ("3"),
+    (".14"),
+    ("،14"),
+    ("3."),
+    ("3،"),
     ("abc"),
-    ("123.45")
 ])
 def test_ar_decimal_classifier_negative(decimal_fst, input_str):
     with pytest.raises(pynini.FstOpError):

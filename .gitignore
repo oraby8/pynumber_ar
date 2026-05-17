@@ -1,1 +1,21 @@
 .worktrees/
+.benchmark/
+.pytest_cache/
+docs/
+graphify-out/
+.DS_Store
+.venv/
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+logs/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.egg-info/
+.eggs/
+dist/
+build/
