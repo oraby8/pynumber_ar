@@ -27,3 +27,7 @@ def test_engine_sentence_level_ar():
     from pynumber_ar.engine import normalize
     assert normalize("عندي ٥ تفاحات", lang="ar") == "عندي خمسة تفاحات"
 
+def test_engine_decimal_en():
+    from pynumber_ar.engine import normalize
+    assert normalize("Pi is 3.14", lang="en") == "Pi is three point one four"
+

@@ -25,12 +25,17 @@ class TextNormalizer:
             from pynumber_ar.rules.en.verbalizer.cardinal import CardinalVerbalizerFst as EnCardinalVerbalizer
             from pynumber_ar.rules.en.classifier.ordinal import OrdinalFst as EnOrdinalClassifier
             from pynumber_ar.rules.en.verbalizer.ordinal import OrdinalVerbalizerFst as EnOrdinalVerbalizer
+            from pynumber_ar.rules.en.classifier.decimal import DecimalFst as EnDecimalClassifier
+            from pynumber_ar.rules.en.verbalizer.decimal import DecimalVerbalizerFst as EnDecimalVerbalizer
+            
+            # Penalize cardinal and ordinal classifiers slightly so decimal takes precedence for overlaps
+            w = pynini.accep("", weight=0.1)
             
             # Combine classifiers
-            class_fst = EnCardinalClassifier().fst | EnOrdinalClassifier().fst
+            class_fst = (w + EnCardinalClassifier().fst) | (w + EnOrdinalClassifier().fst) | EnDecimalClassifier().fst
             
             # Combine verbalizers (we also need cdrewrite on verbalizers so the non-tag text passes through)
-            verb_fst = EnCardinalVerbalizer().fst | EnOrdinalVerbalizer().fst
+            verb_fst = EnCardinalVerbalizer().fst | EnOrdinalVerbalizer().fst | EnDecimalVerbalizer().fst
             
             # Apply cdrewrite
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
