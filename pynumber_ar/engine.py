@@ -11,6 +11,13 @@ def _get_fsts(lang: str):
                 "classifier": EnCardinalClassifier().fst,
                 "verbalizer": EnCardinalVerbalizer().fst
             }
+        elif lang == "ar":
+            from pynumber_ar.rules.ar.classifier.cardinal import CardinalFst as ArCardinalClassifier
+            from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst as ArCardinalVerbalizer
+            _fst_cache[lang] = {
+                "classifier": ArCardinalClassifier().fst,
+                "verbalizer": ArCardinalVerbalizer().fst
+            }
         else:
             _fst_cache[lang] = None
     return _fst_cache[lang]
