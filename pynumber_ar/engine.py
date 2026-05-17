@@ -40,10 +40,26 @@ class TextNormalizer:
             w = pynini.accep("", weight=0.1)
             
             # Combine classifiers
-            class_fst = (w + EnCardinalClassifier().fst) | (w + EnOrdinalClassifier().fst) | EnDecimalClassifier().fst | EnMeasureClassifier().fst | EnCurrencyClassifier().fst | EnTimeClassifier().fst | EnDateClassifier().fst
+            class_fst = (
+                (w + EnCardinalClassifier().fst) |
+                (w + EnOrdinalClassifier().fst) |
+                EnDecimalClassifier().fst |
+                EnMeasureClassifier().fst |
+                EnCurrencyClassifier().fst |
+                EnTimeClassifier().fst |
+                EnDateClassifier().fst
+            )
             
             # Combine verbalizers (we also need cdrewrite on verbalizers so the non-tag text passes through)
-            verb_fst = EnCardinalVerbalizer().fst | EnOrdinalVerbalizer().fst | EnDecimalVerbalizer().fst | EnMeasureVerbalizer().fst | EnCurrencyVerbalizer().fst | EnTimeVerbalizer().fst | EnDateVerbalizer().fst
+            verb_fst = (
+                EnCardinalVerbalizer().fst |
+                EnOrdinalVerbalizer().fst |
+                EnDecimalVerbalizer().fst |
+                EnMeasureVerbalizer().fst |
+                EnCurrencyVerbalizer().fst |
+                EnTimeVerbalizer().fst |
+                EnDateVerbalizer().fst
+            )
             
             # Apply cdrewrite
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
@@ -70,8 +86,24 @@ class TextNormalizer:
             
             w = pynini.accep("", weight=0.1)
             
-            class_fst = (w + ArCardinalClassifier().fst) | (w + ArOrdinalClassifier().fst) | ArDecimalClassifier().fst | ArMeasureClassifier().fst | ArCurrencyClassifier().fst | ArTimeClassifier().fst | ArDateClassifier().fst
-            verb_fst = ArCardinalVerbalizer().fst | ArOrdinalVerbalizer().fst | ArDecimalVerbalizer().fst | ArMeasureVerbalizer().fst | ArCurrencyVerbalizer().fst | ArTimeVerbalizer().fst | ArDateVerbalizer().fst
+            class_fst = (
+                (w + ArCardinalClassifier().fst) |
+                (w + ArOrdinalClassifier().fst) |
+                ArDecimalClassifier().fst |
+                ArMeasureClassifier().fst |
+                ArCurrencyClassifier().fst |
+                ArTimeClassifier().fst |
+                ArDateClassifier().fst
+            )
+            verb_fst = (
+                ArCardinalVerbalizer().fst |
+                ArOrdinalVerbalizer().fst |
+                ArDecimalVerbalizer().fst |
+                ArMeasureVerbalizer().fst |
+                ArCurrencyVerbalizer().fst |
+                ArTimeVerbalizer().fst |
+                ArDateVerbalizer().fst
+            )
             
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
             cd_verb = pynini.cdrewrite(verb_fst, "", "", sigma_star)
