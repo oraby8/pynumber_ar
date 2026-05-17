@@ -7,35 +7,43 @@ class TimeVerbalizerFst(GraphFst):
         
         zero_hour = pynini.cross("٠٠", "صفر")
         
-        digits_list = [
-            ("١", "واحد"), ("٢", "اثنان"), ("٣", "ثلاثة"), ("٤", "أربعة"), 
-            ("٥", "خمسة"), ("٦", "ستة"), ("٧", "سبعة"), ("٨", "ثمانية"), ("٩", "تسعة")
+        # Feminine digits for hours and minutes (since both 'ساعة' and 'دقيقة' are feminine)
+        fem_digits_list = [
+            ("١", "واحدة"), ("٢", "اثنتان"), ("٣", "ثلاث"), ("٤", "أربع"), 
+            ("٥", "خمس"), ("٦", "ست"), ("٧", "سبع"), ("٨", "ثماني"), ("٩", "تسع")
         ]
-        digits = pynini.string_map(digits_list)
+        fem_digits = pynini.string_map(fem_digits_list)
         
-        hour_0_digit = pynini.cross("٠", "") + digits
+        hour_0_digit = pynini.cross("٠", "") + fem_digits
         
-        ten = pynini.cross("١٠", "عشرة")
+        fem_ten = pynini.cross("١٠", "عشر")
         
-        teens = pynini.string_map([
-            ("١١", "أحد عشر"), ("١٢", "اثنا عشر"), ("١٣", "ثلاثة عشر"), 
-            ("١٤", "أربعة عشر"), ("١٥", "خمسة عشر"), ("١٦", "ستة عشر"), 
-            ("١٧", "سبعة عشر"), ("١٨", "ثمانية عشر"), ("١٩", "تسعة عشر")
-        ])
+        fem_teens_list = [
+            ("١١", "إحدى عشرة"), ("١٢", "اثنتا عشرة"), ("١٣", "ثلاث عشرة"), 
+            ("١٤", "أربع عشرة"), ("١٥", "خمس عشرة"), ("١٦", "ست عشرة"), 
+            ("١٧", "سبع عشرة"), ("١٨", "ثماني عشرة"), ("١٩", "تسع عشرة")
+        ]
+        fem_teens = pynini.string_map(fem_teens_list)
         
         ties_list = [
             ("٢", "عشرون"), ("٣", "ثلاثون"), ("٤", "أربعون"), ("٥", "خمسون")
         ]
         ties = pynini.string_map(ties_list)
         
-        digits_and_ties_map = []
-        for t_k, t_v in ties_list:
-            for d_k, d_v in digits_list:
-                digits_and_ties_map.append((t_k + d_k, d_v + " و" + t_v))
-        digits_and_ties = pynini.string_map(digits_and_ties_map)
+        # For compound numbers ending in 1, it's typically "إحدى" (e.g. 21 = إحدى وعشرون)
+        compound_ones_list = [
+            ("١", "إحدى"), ("٢", "اثنتان"), ("٣", "ثلاث"), ("٤", "أربع"), 
+            ("٥", "خمس"), ("٦", "ست"), ("٧", "سبع"), ("٨", "ثماني"), ("٩", "تسع")
+        ]
         
-        min_11_59_source = teens | digits_and_ties | (ties + pynini.cross("٠", ""))
-        hour_two_digit = ten | min_11_59_source
+        fem_digits_and_ties_map = []
+        for t_k, t_v in ties_list:
+            for d_k, d_v in compound_ones_list:
+                fem_digits_and_ties_map.append((t_k + d_k, d_v + " و" + t_v))
+        fem_digits_and_ties = pynini.string_map(fem_digits_and_ties_map)
+        
+        min_11_59_source = fem_teens | fem_digits_and_ties | (ties + pynini.cross("٠", ""))
+        hour_two_digit = fem_ten | min_11_59_source
         
         hours_map = zero_hour | hour_0_digit | hour_two_digit
         
