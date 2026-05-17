@@ -24,3 +24,15 @@ def test_ar_cardinal_verbalizer_negative(input_str):
     
     with pytest.raises(pynini.FstOpError):
         pynini.shortestpath(input_str @ fst).string()
+
+@pytest.mark.parametrize("input_str, expected", [
+    ('cardinal { integer: "١٠" }', "عشرة"),
+    ('cardinal { integer: "٢١" }', "واحد وعشرون"),
+    ('cardinal { integer: "١٠٥" }', "مئة وخمسة"),
+])
+def test_ar_cardinal_verbalizer_multidigit(input_str, expected):
+    verbalizer = CardinalVerbalizerFst()
+    fst = verbalizer.fst
+    output = pynini.shortestpath(input_str @ fst).string()
+    assert output == expected
+
