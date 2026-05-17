@@ -1,4 +1,8 @@
 import pynini
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 class TextNormalizer:
     def __init__(self, lang: str = "en"):
@@ -36,7 +40,8 @@ class TextNormalizer:
         output_fst = pynini.escape(text) @ self.classifier @ self.verbalizer
         try:
             return pynini.shortestpath(output_fst).string()
-        except pynini.FstOpError:
+        except pynini.FstOpError as e:
+            logger.debug(f"Failed to normalize token '{text}' for lang '{self.lang}': {e}")
             return text
 
 _default_normalizers = {}
