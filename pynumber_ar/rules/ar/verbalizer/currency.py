@@ -11,9 +11,14 @@ class CurrencyVerbalizerFst(GraphFst):
         
         delete_prefix = pynini.cross('currency { integer_part: "', "")
         
-        currency_map = pynini.string_map([
+        currency_map_int = pynini.string_map([
             ('" currency: "$" }', " دولارات"),
             ('" currency: "درهم" }', " درهما")
         ])
         
-        self.fst = pynini.optimize(delete_prefix + numbers_fst + currency_map)
+        int_only = delete_prefix + numbers_fst + currency_map_int
+        
+        dollar_path = delete_prefix + numbers_fst + pynini.cross('" fractional_part: "', " دولارات و") + numbers_fst + pynini.cross('" currency: "$" }', " سنت")
+        dirham_path = delete_prefix + numbers_fst + pynini.cross('" fractional_part: "', " درهما و") + numbers_fst + pynini.cross('" currency: "درهم" }', " فلس")
+        
+        self.fst = pynini.optimize(int_only | dollar_path | dirham_path)

@@ -11,6 +11,8 @@ def verbalizer_fst():
     [
         ('currency { integer_part: "٥" currency: "$" }', "خمسة دولارات"),
         ('currency { integer_part: "٥٠" currency: "درهم" }', "خمسون درهما"),
+        ('currency { integer_part: "٥" fractional_part: "٥٠" currency: "$" }', "خمسة دولارات وخمسون سنت"),
+        ('currency { integer_part: "٥٠" fractional_part: "٧٥" currency: "درهم" }', "خمسون درهما وخمسة وسبعون فلس"),
     ]
 )
 def test_ar_currency_verbalizer_positive(verbalizer_fst, input_str, expected):

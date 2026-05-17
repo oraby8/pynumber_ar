@@ -12,6 +12,9 @@ class CurrencyFst(GraphFst):
         suffix_dollar = pynini.cross("$", '" currency: "$" }')
         suffix_dirham = pynini.cross(" درهم", '" currency: "درهم" }')
         
-        pattern = prefix + integer + (suffix_dollar | suffix_dirham)
+        pattern1 = prefix + integer + (suffix_dollar | suffix_dirham)
         
-        self.fst = pynini.optimize(pattern)
+        frac_sep = pynini.cross(pynini.union(".", ",", "٫"), '" fractional_part: "')
+        pattern2 = prefix + integer + frac_sep + integer + (suffix_dollar | suffix_dirham)
+        
+        self.fst = pynini.optimize(pattern1 | pattern2)

@@ -10,6 +10,10 @@ def classifier_fst():
 @pytest.mark.parametrize("input_str,expected_output", [
     ("٥$", 'currency { integer_part: "٥" currency: "$" }'),
     ("٥٠ درهم", 'currency { integer_part: "٥٠" currency: "درهم" }'),
+    ("٥.٥٠$", 'currency { integer_part: "٥" fractional_part: "٥٠" currency: "$" }'),
+    ("٥٫٥٠$", 'currency { integer_part: "٥" fractional_part: "٥٠" currency: "$" }'),
+    ("٥,٥٠$", 'currency { integer_part: "٥" fractional_part: "٥٠" currency: "$" }'),
+    ("٥٠.٧٥ درهم", 'currency { integer_part: "٥٠" fractional_part: "٧٥" currency: "درهم" }'),
 ])
 def test_ar_currency_classifier_positive(classifier_fst, input_str, expected_output):
     output = pynini.shortestpath(input_str @ classifier_fst).string()
