@@ -6,6 +6,7 @@ class OrdinalVerbalizerFst(GraphFst):
         super().__init__()
         
         # Simple mapping for 1-9 for now
+        # TODO: Expand logic to handle teens, tens, and hundreds in future iterations
         digit_map = pynini.string_map([
             ("1", "first"), ("2", "second"), ("3", "third"), ("4", "fourth"), 
             ("5", "fifth"), ("6", "sixth"), ("7", "seventh"), ("8", "eighth"), ("9", "ninth")
