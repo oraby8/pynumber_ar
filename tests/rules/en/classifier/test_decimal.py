@@ -2,7 +2,7 @@ import pytest
 import pynini
 from pynumber_ar.rules.en.classifier.decimal import DecimalFst
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def decimal_fst():
     classifier = DecimalFst()
     return classifier.fst
@@ -15,3 +15,13 @@ def decimal_fst():
 def test_en_decimal_classifier(decimal_fst, input_str, expected):
     output = pynini.shortestpath(input_str @ decimal_fst).string()
     assert output == expected
+
+@pytest.mark.parametrize("input_str", [
+    ("3"),
+    (".14"),
+    ("3."),
+    ("abc")
+])
+def test_en_decimal_classifier_negative(decimal_fst, input_str):
+    with pytest.raises(pynini.FstOpError):
+        pynini.shortestpath(input_str @ decimal_fst).string()
