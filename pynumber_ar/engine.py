@@ -66,7 +66,8 @@ class TextNormalizer:
         try:
             result = pynini.shortestpath(output_fst).string()
             # If internal tags leaked out, the verbalizer failed to parse them. Fallback to original text.
-            if "{" in result and "}" in result and "{" not in text:
+            internal_tags = ("cardinal {", "ordinal {", "decimal {")
+            if any(tag in result for tag in internal_tags) and not any(tag in text for tag in internal_tags):
                 return text
             return result
         except pynini.FstOpError as e:
