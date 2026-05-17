@@ -1,15 +1,30 @@
 import pynini
+import pytest
 from pynumber_ar.rules.en.classifier.cardinal import CardinalFst
 
-def test_en_cardinal_classifier():
+@pytest.fixture(scope="module")
+def classifier_fst():
     classifier = CardinalFst()
-    fst = classifier.fst
-    
-    # We want "123" to be tagged as tokens { cardinal { integer: "123" } }
-    # For now, let's just make sure it accepts "123" and wraps it in a cardinal tag
-    # In a full system we'd use complex token structures, but let's do a basic string tagging first.
-    input_str = "123"
-    expected_output = 'cardinal { integer: "123" }'
-    
-    output = pynini.shortestpath(input_str @ fst).string()
+    return classifier.fst
+
+@pytest.mark.parametrize("input_str,expected_output", [
+    ("123", 'cardinal { integer: "123" }'),
+    ("0", 'cardinal { integer: "0" }'),
+    ("999999999", 'cardinal { integer: "999999999" }'),
+])
+def test_en_cardinal_classifier_positive(classifier_fst, input_str, expected_output):
+    output = pynini.shortestpath(input_str @ classifier_fst).string()
     assert output == expected_output
+
+@pytest.mark.parametrize("invalid_str", [
+    "abc",
+    "",
+    "12a3",
+    " 123 ",
+])
+def test_en_cardinal_classifier_negative(classifier_fst, invalid_str):
+    with pytest.raises(pynini.FstOpError):
+        # Depending on the version of pynini and how it fails, shortestpath might raise
+        # or @ operator might fail. Typically it's the .string() call on an empty FST that raises.
+        output = (invalid_str @ classifier_fst)
+        pynini.shortestpath(output).string()

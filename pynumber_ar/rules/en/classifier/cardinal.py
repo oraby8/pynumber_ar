@@ -13,4 +13,4 @@ class CardinalFst(GraphFst):
         prefix = pynini.cross("", 'cardinal { integer: "')
         suffix = pynini.cross("", '" }')
         
-        self.fst = prefix + integer + suffix
+        self.fst = pynini.optimize(prefix + integer + suffix)
