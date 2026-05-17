@@ -12,5 +12,8 @@ def test_engine_normalize_ar():
 
 def test_engine_fallback_on_failure():
     # If the text cannot be normalized by the verbalizer, it should return the original text.
-    # Currently, our FST only handles single digits 0-9 explicitly. "10" will fail to compose through to verbalizer.
-    assert normalize("10", lang="en") == "10"
+    assert normalize("1000000", lang="en") == "1000000"
+
+def test_engine_ordinal_en():
+    from pynumber_ar.engine import normalize
+    assert normalize("1st", lang="en") == "first"
