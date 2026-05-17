@@ -22,11 +22,20 @@ def test_en_cardinal_verbalizer_positive(cardinal_fst, input_str, expected):
 @pytest.mark.parametrize(
     "input_str",
     [
-        'cardinal { integer: "10" }', 
         'cardinal { decimal: "5" }',  
     ]
 )
 def test_en_cardinal_verbalizer_negative(cardinal_fst, input_str):
     with pytest.raises(pynini.FstOpError):
         pynini.shortestpath(input_str @ cardinal_fst).string()
+
+@pytest.mark.parametrize("input_str, expected", [
+    ('cardinal { integer: "10" }', "ten"),
+    ('cardinal { integer: "21" }', "twenty one"),
+    ('cardinal { integer: "105" }', "one hundred five"),
+    ('cardinal { integer: "999" }', "nine hundred ninety nine"),
+])
+def test_en_cardinal_verbalizer_multidigit(cardinal_fst, input_str, expected):
+    output = pynini.shortestpath(input_str @ cardinal_fst).string()
+    assert output == expected
 
