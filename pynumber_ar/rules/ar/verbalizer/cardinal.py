@@ -56,7 +56,20 @@ class CardinalVerbalizerFst(GraphFst):
         
         hundreds = hundreds_only | hundreds_and_digits | hundreds_and_two_digit
         
-        all_numbers = up_to_99 | hundreds
+        # Thousands
+        thousands_map = pynini.string_map([
+            ("١", "ألف"), ("٢", "ألفان"), ("٣", "ثلاثة آلاف"), ("٤", "أربعة آلاف"),
+            ("٥", "خمسة آلاف"), ("٦", "ستة آلاف"), ("٧", "سبعة آلاف"), ("٨", "ثمانية آلاف"), ("٩", "تسعة آلاف")
+        ])
+        
+        thousands_only = thousands_map + pynini.cross("٠٠٠", "")
+        thousands_and_digits = thousands_map + pynini.cross("٠٠", " و") + digits
+        thousands_and_two_digits = thousands_map + pynini.cross("٠", " و") + two_digit
+        thousands_and_hundreds = thousands_map + pynini.cross("", " و") + hundreds
+        
+        thousands = thousands_only | thousands_and_digits | thousands_and_two_digits | thousands_and_hundreds
+        
+        all_numbers = up_to_99 | hundreds | thousands
         
         self.numbers_fst = pynini.optimize(all_numbers)
         

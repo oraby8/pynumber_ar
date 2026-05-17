@@ -37,6 +37,11 @@ def test_ar_cardinal_verbalizer_negative(input_str):
     ('cardinal { integer: "١٠٥" }', "مئة وخمسة"),
     ('cardinal { integer: "٢٢١" }', "مئتان وواحد وعشرون"),
     ('cardinal { integer: "٩٩٩" }', "تسعمئة وتسعة وتسعون"),
+    ('cardinal { integer: "١٠٠٠" }', "ألف"),
+    ('cardinal { integer: "١٩٩٩" }', "ألف وتسعمئة وتسعة وتسعون"),
+    ('cardinal { integer: "٢٠٠٥" }', "ألفان وخمسة"),
+    ('cardinal { integer: "٣٠٠٠" }', "ثلاثة آلاف"),
+    ('cardinal { integer: "٩٩٩٩" }', "تسعة آلاف وتسعمئة وتسعة وتسعون"),
 ])
 def test_ar_cardinal_verbalizer_multidigit(input_str, expected):
     verbalizer = CardinalVerbalizerFst()
