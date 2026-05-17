@@ -31,3 +31,21 @@ def test_engine_decimal_en():
     from pynumber_ar.engine import normalize
     assert normalize("Pi is 3.14", lang="en") == "Pi is three point one four"
 
+def test_engine_ordinal_ar():
+    from pynumber_ar.engine import normalize
+    assert normalize("الـ ١", lang="ar") == "الأول"
+    assert normalize("فاز بالمركز الـ ١", lang="ar") == "فاز بالمركز الأول"
+
+def test_engine_decimal_ar():
+    from pynumber_ar.engine import normalize
+    assert normalize("٣.١٤", lang="ar") == "ثلاثة فاصلة واحد أربعة"
+    assert normalize("النسبة هي ٣.١٤", lang="ar") == "النسبة هي ثلاثة فاصلة واحد أربعة"
+
+def test_engine_measure_en():
+    from pynumber_ar.engine import normalize
+    assert normalize("50%", lang="en") == "fifty percent"
+
+def test_engine_measure_ar():
+    from pynumber_ar.engine import normalize
+    assert normalize("٥٠%", lang="ar") == "خمسون بالمئة"
+

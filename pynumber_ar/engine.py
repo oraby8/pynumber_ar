@@ -27,15 +27,17 @@ class TextNormalizer:
             from pynumber_ar.rules.en.verbalizer.ordinal import OrdinalVerbalizerFst as EnOrdinalVerbalizer
             from pynumber_ar.rules.en.classifier.decimal import DecimalFst as EnDecimalClassifier
             from pynumber_ar.rules.en.verbalizer.decimal import DecimalVerbalizerFst as EnDecimalVerbalizer
+            from pynumber_ar.rules.en.classifier.measure import MeasureFst as EnMeasureClassifier
+            from pynumber_ar.rules.en.verbalizer.measure import MeasureVerbalizerFst as EnMeasureVerbalizer
             
             # Penalize cardinal and ordinal classifiers slightly so decimal takes precedence for overlaps
             w = pynini.accep("", weight=0.1)
             
             # Combine classifiers
-            class_fst = (w + EnCardinalClassifier().fst) | (w + EnOrdinalClassifier().fst) | EnDecimalClassifier().fst
+            class_fst = (w + EnCardinalClassifier().fst) | (w + EnOrdinalClassifier().fst) | EnDecimalClassifier().fst | EnMeasureClassifier().fst
             
             # Combine verbalizers (we also need cdrewrite on verbalizers so the non-tag text passes through)
-            verb_fst = EnCardinalVerbalizer().fst | EnOrdinalVerbalizer().fst | EnDecimalVerbalizer().fst
+            verb_fst = EnCardinalVerbalizer().fst | EnOrdinalVerbalizer().fst | EnDecimalVerbalizer().fst | EnMeasureVerbalizer().fst
             
             # Apply cdrewrite
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
@@ -47,9 +49,17 @@ class TextNormalizer:
         elif self.lang == "ar":
             from pynumber_ar.rules.ar.classifier.cardinal import CardinalFst as ArCardinalClassifier
             from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst as ArCardinalVerbalizer
+            from pynumber_ar.rules.ar.classifier.ordinal import OrdinalFst as ArOrdinalClassifier
+            from pynumber_ar.rules.ar.verbalizer.ordinal import OrdinalVerbalizerFst as ArOrdinalVerbalizer
+            from pynumber_ar.rules.ar.classifier.decimal import DecimalFst as ArDecimalClassifier
+            from pynumber_ar.rules.ar.verbalizer.decimal import DecimalVerbalizerFst as ArDecimalVerbalizer
+            from pynumber_ar.rules.ar.classifier.measure import MeasureFst as ArMeasureClassifier
+            from pynumber_ar.rules.ar.verbalizer.measure import MeasureVerbalizerFst as ArMeasureVerbalizer
             
-            class_fst = ArCardinalClassifier().fst
-            verb_fst = ArCardinalVerbalizer().fst
+            w = pynini.accep("", weight=0.1)
+            
+            class_fst = (w + ArCardinalClassifier().fst) | (w + ArOrdinalClassifier().fst) | ArDecimalClassifier().fst | ArMeasureClassifier().fst
+            verb_fst = ArCardinalVerbalizer().fst | ArOrdinalVerbalizer().fst | ArDecimalVerbalizer().fst | ArMeasureVerbalizer().fst
             
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
             cd_verb = pynini.cdrewrite(verb_fst, "", "", sigma_star)
@@ -66,7 +76,7 @@ class TextNormalizer:
         try:
             result = pynini.shortestpath(output_fst).string()
             # If internal tags leaked out, the verbalizer failed to parse them. Fallback to original text.
-            internal_tags = ("cardinal {", "ordinal {", "decimal {")
+            internal_tags = ("cardinal {", "ordinal {", "decimal {", "measure {")
             if any(tag in result for tag in internal_tags) and not any(tag in text for tag in internal_tags):
                 return text
             return result
