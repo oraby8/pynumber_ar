@@ -29,15 +29,21 @@ class TextNormalizer:
             from pynumber_ar.rules.en.verbalizer.decimal import DecimalVerbalizerFst as EnDecimalVerbalizer
             from pynumber_ar.rules.en.classifier.measure import MeasureFst as EnMeasureClassifier
             from pynumber_ar.rules.en.verbalizer.measure import MeasureVerbalizerFst as EnMeasureVerbalizer
+            from pynumber_ar.rules.en.classifier.currency import CurrencyFst as EnCurrencyClassifier
+            from pynumber_ar.rules.en.verbalizer.currency import CurrencyVerbalizerFst as EnCurrencyVerbalizer
+            from pynumber_ar.rules.en.classifier.time import TimeFst as EnTimeClassifier
+            from pynumber_ar.rules.en.verbalizer.time import TimeVerbalizerFst as EnTimeVerbalizer
+            from pynumber_ar.rules.en.classifier.date import DateFst as EnDateClassifier
+            from pynumber_ar.rules.en.verbalizer.date import DateVerbalizerFst as EnDateVerbalizer
             
             # Penalize cardinal and ordinal classifiers slightly so decimal takes precedence for overlaps
             w = pynini.accep("", weight=0.1)
             
             # Combine classifiers
-            class_fst = (w + EnCardinalClassifier().fst) | (w + EnOrdinalClassifier().fst) | EnDecimalClassifier().fst | EnMeasureClassifier().fst
+            class_fst = (w + EnCardinalClassifier().fst) | (w + EnOrdinalClassifier().fst) | EnDecimalClassifier().fst | EnMeasureClassifier().fst | EnCurrencyClassifier().fst | EnTimeClassifier().fst | EnDateClassifier().fst
             
             # Combine verbalizers (we also need cdrewrite on verbalizers so the non-tag text passes through)
-            verb_fst = EnCardinalVerbalizer().fst | EnOrdinalVerbalizer().fst | EnDecimalVerbalizer().fst | EnMeasureVerbalizer().fst
+            verb_fst = EnCardinalVerbalizer().fst | EnOrdinalVerbalizer().fst | EnDecimalVerbalizer().fst | EnMeasureVerbalizer().fst | EnCurrencyVerbalizer().fst | EnTimeVerbalizer().fst | EnDateVerbalizer().fst
             
             # Apply cdrewrite
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
@@ -55,11 +61,17 @@ class TextNormalizer:
             from pynumber_ar.rules.ar.verbalizer.decimal import DecimalVerbalizerFst as ArDecimalVerbalizer
             from pynumber_ar.rules.ar.classifier.measure import MeasureFst as ArMeasureClassifier
             from pynumber_ar.rules.ar.verbalizer.measure import MeasureVerbalizerFst as ArMeasureVerbalizer
+            from pynumber_ar.rules.ar.classifier.currency import CurrencyFst as ArCurrencyClassifier
+            from pynumber_ar.rules.ar.verbalizer.currency import CurrencyVerbalizerFst as ArCurrencyVerbalizer
+            from pynumber_ar.rules.ar.classifier.time import TimeFst as ArTimeClassifier
+            from pynumber_ar.rules.ar.verbalizer.time import TimeVerbalizerFst as ArTimeVerbalizer
+            from pynumber_ar.rules.ar.classifier.date import DateFst as ArDateClassifier
+            from pynumber_ar.rules.ar.verbalizer.date import DateVerbalizerFst as ArDateVerbalizer
             
             w = pynini.accep("", weight=0.1)
             
-            class_fst = (w + ArCardinalClassifier().fst) | (w + ArOrdinalClassifier().fst) | ArDecimalClassifier().fst | ArMeasureClassifier().fst
-            verb_fst = ArCardinalVerbalizer().fst | ArOrdinalVerbalizer().fst | ArDecimalVerbalizer().fst | ArMeasureVerbalizer().fst
+            class_fst = (w + ArCardinalClassifier().fst) | (w + ArOrdinalClassifier().fst) | ArDecimalClassifier().fst | ArMeasureClassifier().fst | ArCurrencyClassifier().fst | ArTimeClassifier().fst | ArDateClassifier().fst
+            verb_fst = ArCardinalVerbalizer().fst | ArOrdinalVerbalizer().fst | ArDecimalVerbalizer().fst | ArMeasureVerbalizer().fst | ArCurrencyVerbalizer().fst | ArTimeVerbalizer().fst | ArDateVerbalizer().fst
             
             cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
             cd_verb = pynini.cdrewrite(verb_fst, "", "", sigma_star)

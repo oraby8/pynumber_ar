@@ -49,3 +49,27 @@ def test_engine_measure_ar():
     from pynumber_ar.engine import normalize
     assert normalize("٥٠%", lang="ar") == "خمسون بالمئة"
 
+def test_engine_currency_en():
+    from pynumber_ar.engine import normalize
+    assert normalize("$5", lang="en") == "five dollars"
+
+def test_engine_currency_ar():
+    from pynumber_ar.engine import normalize
+    assert normalize("٥$", lang="ar") == "خمسة دولارات"
+
+def test_engine_time_en():
+    from pynumber_ar.engine import normalize
+    assert normalize("10:30", lang="en") == "ten thirty"
+
+def test_engine_time_ar():
+    from pynumber_ar.engine import normalize
+    assert normalize("١٠:٣٠", lang="ar") == "عشر وثلاثون دقيقة"
+
+def test_engine_date_en():
+    from pynumber_ar.engine import normalize
+    assert normalize("2023", lang="en") == "twenty twenty three"
+
+def test_engine_date_ar():
+    from pynumber_ar.engine import normalize
+    assert normalize("٢٠٢٣", lang="ar") == "ألفان وثلاثة وعشرون"
+
