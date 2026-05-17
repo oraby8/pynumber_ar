@@ -11,10 +11,9 @@ def verbalizer_fst():
     [
         ('date { year: "1999" }', "nineteen ninety nine"),
         ('date { year: "2005" }', "two thousand five"),
-        ('date { year: "1000" }', "ten hundred"), # or "one thousand", based on reading rules. "ten hundred" is one way for 1000? Oh wait, "one thousand" is better but date logic usually handles 10-99. Let's see what task says:
-        # "1000 to 1999: read as nineteen ninety nine (split into two 2-digit numbers: 19 and 99)." So 1000 would be "ten zero" or "ten hundred"? Actually 1000 is "ten hundred". Let's stick to typical 1999 as test case.
+        ('date { year: "1000" }', "ten hundred"),
         ('date { year: "1900" }', "nineteen hundred"),
-        ('date { year: "1905" }', "nineteen o five"), # Maybe? Or just test the ones specified in the prompt.
+        ('date { year: "1905" }', "nineteen o five"),
     ]
 )
 def test_en_date_verbalizer_positive(verbalizer_fst, input_str, expected):
