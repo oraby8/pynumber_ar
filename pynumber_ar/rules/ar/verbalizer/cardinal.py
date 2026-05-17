@@ -6,10 +6,12 @@ class CardinalVerbalizerFst(GraphFst):
         super().__init__()
         
         zero = pynini.cross("٠", "صفر")
-        digits = pynini.string_map([
+        
+        digits_list = [
             ("١", "واحد"), ("٢", "اثنان"), ("٣", "ثلاثة"), ("٤", "أربعة"), 
             ("٥", "خمسة"), ("٦", "ستة"), ("٧", "سبعة"), ("٨", "ثمانية"), ("٩", "تسعة")
-        ])
+        ]
+        digits = pynini.string_map(digits_list)
         
         # 10
         ten = pynini.cross("١٠", "عشرة")
@@ -22,22 +24,15 @@ class CardinalVerbalizerFst(GraphFst):
         ])
         
         # 20-90
-        ties = pynini.string_map([
-            ("٢", "عشرون"), ("٣", "ثلاثون"), ("٤", "أربعون"), ("٥", "خمسون"),
-            ("٦", "ستون"), ("٧", "سبعون"), ("٨", "ثمانون"), ("٩", "تسعون")
-        ])
-        
-        # Arabic constructs numbers backwards: 21 is "one and twenty"
-        # Since pynini processes left-to-right and 21 is written with '2' then '1',
-        # we generate the mapping explicitly for 21-99 to swap the output order.
         ties_list = [
             ("٢", "عشرون"), ("٣", "ثلاثون"), ("٤", "أربعون"), ("٥", "خمسون"),
             ("٦", "ستون"), ("٧", "سبعون"), ("٨", "ثمانون"), ("٩", "تسعون")
         ]
-        digits_list = [
-            ("١", "واحد"), ("٢", "اثنان"), ("٣", "ثلاثة"), ("٤", "أربعة"), 
-            ("٥", "خمسة"), ("٦", "ستة"), ("٧", "سبعة"), ("٨", "ثمانية"), ("٩", "تسعة")
-        ]
+        ties = pynini.string_map(ties_list)
+        
+        # Arabic constructs numbers backwards: 21 is "one and twenty"
+        # Since pynini processes left-to-right and 21 is written with '2' then '1',
+        # we generate the mapping explicitly for 21-99 to swap the output order.
         digits_and_ties_map = []
         for t_k, t_v in ties_list:
             for d_k, d_v in digits_list:

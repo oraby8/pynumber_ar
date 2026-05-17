@@ -27,8 +27,16 @@ def test_ar_cardinal_verbalizer_negative(input_str):
 
 @pytest.mark.parametrize("input_str, expected", [
     ('cardinal { integer: "١٠" }', "عشرة"),
+    ('cardinal { integer: "١١" }', "أحد عشر"),
+    ('cardinal { integer: "١٥" }', "خمسة عشر"),
+    ('cardinal { integer: "٢٠" }', "عشرون"),
     ('cardinal { integer: "٢١" }', "واحد وعشرون"),
+    ('cardinal { integer: "٣٥" }', "خمسة وثلاثون"),
+    ('cardinal { integer: "٩٩" }', "تسعة وتسعون"),
+    ('cardinal { integer: "١٠٠" }', "مئة"),
     ('cardinal { integer: "١٠٥" }', "مئة وخمسة"),
+    ('cardinal { integer: "٢٢١" }', "مئتان وواحد وعشرون"),
+    ('cardinal { integer: "٩٩٩" }', "تسعمئة وتسعة وتسعون"),
 ])
 def test_ar_cardinal_verbalizer_multidigit(input_str, expected):
     verbalizer = CardinalVerbalizerFst()
