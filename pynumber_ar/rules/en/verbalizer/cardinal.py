@@ -43,8 +43,10 @@ class CardinalVerbalizerFst(GraphFst):
         # 0-999
         all_numbers = up_to_99 | hundreds
         
+        self.numbers_fst = pynini.optimize(all_numbers)
+        
         delete_prefix = pynini.cross('cardinal { integer: "', "")
         delete_suffix = pynini.cross('" }', "")
         
-        self.fst = pynini.optimize(delete_prefix + all_numbers + delete_suffix)
+        self.fst = pynini.optimize(delete_prefix + self.numbers_fst + delete_suffix)
 

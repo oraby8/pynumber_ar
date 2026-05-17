@@ -9,6 +9,7 @@ def decimal_fst():
 @pytest.mark.parametrize("input_str, expected", [
     ('decimal { integer_part: "3" fractional_part: "14" }', "three point one four"),
     ('decimal { integer_part: "0" fractional_part: "5" }', "zero point five"),
+    ('decimal { integer_part: "12" fractional_part: "34" }', "twelve point three four"),
 ])
 def test_en_decimal_verbalizer_positive(decimal_fst, input_str, expected):
     output = pynini.shortestpath(input_str @ decimal_fst).string()

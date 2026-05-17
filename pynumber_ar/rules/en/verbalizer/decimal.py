@@ -1,5 +1,6 @@
 import pynini
 from pynumber_ar.graph_fst import GraphFst
+from pynumber_ar.rules.en.verbalizer.cardinal import CardinalVerbalizerFst
 
 class DecimalVerbalizerFst(GraphFst):
     def __init__(self):
@@ -21,7 +22,7 @@ class DecimalVerbalizerFst(GraphFst):
         # We need a space between fraction digits
         frac_digits = any_digit_spoken + pynini.closure(pynini.cross("", " ") + any_digit_spoken)
         
-        # For integer part, let's assume it's just 0-9 for now (can be expanded later)
-        int_part = any_digit_spoken
+        # Delegate integer part to Cardinal FST's core logic
+        int_part = CardinalVerbalizerFst().numbers_fst
         
         self.fst = pynini.optimize(delete_int_prefix + int_part + convert_point + frac_digits + delete_suffix)
