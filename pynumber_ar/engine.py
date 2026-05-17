@@ -3,6 +3,14 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+_chars = pynini.Fst()
+_s0 = _chars.add_state()
+_s1 = _chars.add_state()
+_chars.set_start(_s0)
+_chars.set_final(_s1)
+for i in range(1, 256):
+    _chars.add_arc(_s0, pynini.Arc(i, i, pynini.Weight.one(_chars.weight_type()), _s1))
+sigma_star = pynini.closure(_chars).optimize()
 
 class TextNormalizer:
     def __init__(self, lang: str = "en"):
@@ -18,28 +26,44 @@ class TextNormalizer:
             from pynumber_ar.rules.en.classifier.ordinal import OrdinalFst as EnOrdinalClassifier
             from pynumber_ar.rules.en.verbalizer.ordinal import OrdinalVerbalizerFst as EnOrdinalVerbalizer
             
+            # Combine classifiers
             class_fst = EnCardinalClassifier().fst | EnOrdinalClassifier().fst
+            
+            # Combine verbalizers (we also need cdrewrite on verbalizers so the non-tag text passes through)
             verb_fst = EnCardinalVerbalizer().fst | EnOrdinalVerbalizer().fst
-            self.classifier = pynini.optimize(class_fst)
-            self.verbalizer = pynini.optimize(verb_fst)
+            
+            # Apply cdrewrite
+            cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
+            cd_verb = pynini.cdrewrite(verb_fst, "", "", sigma_star)
+            
+            self.classifier = pynini.optimize(cd_class)
+            self.verbalizer = pynini.optimize(cd_verb)
+            
         elif self.lang == "ar":
             from pynumber_ar.rules.ar.classifier.cardinal import CardinalFst as ArCardinalClassifier
             from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst as ArCardinalVerbalizer
             
-            # For now just cardinal
             class_fst = ArCardinalClassifier().fst
             verb_fst = ArCardinalVerbalizer().fst
-            self.classifier = pynini.optimize(class_fst)
-            self.verbalizer = pynini.optimize(verb_fst)
+            
+            cd_class = pynini.cdrewrite(class_fst, "", "", sigma_star)
+            cd_verb = pynini.cdrewrite(verb_fst, "", "", sigma_star)
+            
+            self.classifier = pynini.optimize(cd_class)
+            self.verbalizer = pynini.optimize(cd_verb)
 
     def normalize(self, text: str) -> str:
         if not self.classifier or not self.verbalizer:
             return text
             
-        # Simple composition
+        # Composition pipeline
         output_fst = pynini.escape(text) @ self.classifier @ self.verbalizer
         try:
-            return pynini.shortestpath(output_fst).string()
+            result = pynini.shortestpath(output_fst).string()
+            # If internal tags leaked out, the verbalizer failed to parse them. Fallback to original text.
+            if "{" in result and "}" in result and "{" not in text:
+                return text
+            return result
         except pynini.FstOpError as e:
             logger.debug(f"Failed to normalize token '{text}' for lang '{self.lang}': {e}")
             return text

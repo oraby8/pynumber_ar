@@ -17,3 +17,13 @@ def test_engine_fallback_on_failure():
 def test_engine_ordinal_en():
     from pynumber_ar.engine import normalize
     assert normalize("1st", lang="en") == "first"
+
+def test_engine_sentence_level_en():
+    from pynumber_ar.engine import normalize
+    assert normalize("I have 5 apples", lang="en") == "I have five apples"
+    assert normalize("She placed 1st in the race", lang="en") == "She placed first in the race"
+
+def test_engine_sentence_level_ar():
+    from pynumber_ar.engine import normalize
+    assert normalize("عندي ٥ تفاحات", lang="ar") == "عندي خمسة تفاحات"
+
