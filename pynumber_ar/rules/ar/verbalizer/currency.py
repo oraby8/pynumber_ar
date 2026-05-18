@@ -3,9 +3,9 @@ from pynumber_ar.graph_fst import GraphFst
 from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst
 
 class CurrencyVerbalizerFst(GraphFst):
-    def __init__(self, dialect: str = "egy"):
+    def __init__(self, dialect: str = "egy", rules_dir: str | None = None):
         super().__init__()
-        cardinal = CardinalVerbalizerFst(dialect=dialect)
+        cardinal = CardinalVerbalizerFst(dialect=dialect, rules_dir=rules_dir)
         numbers_fst = cardinal.numbers_fst
         delete_prefix = pynini.cross('currency { integer_part: "', "")
         currency_suffix = pynini.string_map([

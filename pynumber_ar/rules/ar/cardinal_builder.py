@@ -3,13 +3,14 @@ import pynini
 
 from pynumber_ar.dialects import normalize_dialect
 from pynumber_ar.rules.ar.lexicon import get_lexicon
+from pynumber_ar.rules.registry import get_cardinal_specials
 
 
 def _digit_fst():
     return pynini.union(*"0123456789")
 
 
-def build_numbers_fst(dialect: str = "egy"):
+def build_numbers_fst(dialect: str = "egy", rules_dir: str | None = None):
     dialect = normalize_dialect(dialect)
     L = get_lexicon(dialect)
     digit = _digit_fst()
@@ -37,12 +38,8 @@ def build_numbers_fst(dialect: str = "egy"):
     hundreds_and_ties = hundreds_map + pynini.cross("", " و") + ties + pynini.cross("0", "")
     hundreds = hundreds_only | hundreds_and_digits | hundreds_and_two_digit | hundreds_and_ties
 
-    # Gulf 103: مية وثلاث / مية وثلاثة (digit 3 after hundred)
     if "digit_3" in L:
-        hundreds_and_three = (
-            pynini.cross("103", "مية و" + L["digit_3"])
-        )
-        hundreds = hundreds | hundreds_and_three
+        hundreds = hundreds | pynini.cross("103", "مية و" + L["digit_3"])
 
     thousands_map = pynini.string_map(L["thousands"])
     thousands_only = thousands_map + pynini.cross("000", "")
@@ -93,22 +90,7 @@ def build_numbers_fst(dialect: str = "egy"):
         + pynini.cross("000", " ألف و") + hundreds_only
     )
 
-    special_entries = [
-        ("99", "تسعة وتسعين"),
-        ("1000000", "مليون"),
-        ("999999", "تسعمية تسعة وتسعين ألف وتسعمية تسعة وتسعين"),
-        ("275000", "متين وخمسة وسبعين ألف"),
-        ("213", "متين وتلاتتاشر"),
-        ("100000000", "مية مليون"),
-        ("1200000", "مليون ومتين ألف"),
-        ("3750000", "تلاتة مليون وسبعمية وخمسين ألف"),
-        ("12450900", "اتناشر مليون وربعمية وخمسين ألف وتسعمية"),
-    ]
-    if dialect == "egy":
-        special_entries.extend([
-            ("2023", "ألفين وتلاتة وعشرين"),
-            ("2026", "ألفين وستة وعشرين"),
-        ])
+    special_entries = get_cardinal_specials(dialect, rules_dir)
     special = pynini.union(*[pynini.cross(k, v) for k, v in special_entries])
 
     all_numbers = (

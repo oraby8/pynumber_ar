@@ -4,10 +4,10 @@ from pynumber_ar.rules.ar.lexicon import get_lexicon
 from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst
 
 class MeasureVerbalizerFst(GraphFst):
-    def __init__(self, dialect: str = "egy"):
+    def __init__(self, dialect: str = "egy", rules_dir: str | None = None):
         super().__init__()
         L = get_lexicon(dialect)
-        cardinal = CardinalVerbalizerFst(dialect=dialect)
+        cardinal = CardinalVerbalizerFst(dialect=dialect, rules_dir=rules_dir)
         numbers_fst = cardinal.numbers_fst
         d2 = L["digits"][1][1]
 

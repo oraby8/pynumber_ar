@@ -4,10 +4,17 @@ import re
 
 from pynumber_ar.dialects import normalize_dialect
 from pynumber_ar.digits import strip_thousands_commas, to_western_digits
+from pynumber_ar.presets import apply_preset
+from pynumber_ar.token_pipeline import normalize_by_tokens
 
 _LAM_FUSION_RE = re.compile(r"لـ\s+")
 
 logger = logging.getLogger(__name__)
+
+_INTERNAL_TAGS = (
+    "cardinal {", "ordinal {", "decimal {", "measure {", "currency {",
+    "time {", "date {", "digit_sequence {", "alphanumeric {",
+)
 
 _chars = pynini.Fst()
 _s0 = _chars.add_state()
@@ -19,9 +26,15 @@ for i in range(1, 256):
 sigma_star = pynini.closure(_chars).optimize()
 
 class TextNormalizer:
-    def __init__(self, lang: str = "en", dialect: str = "egy"):
+    def __init__(
+        self,
+        lang: str = "en",
+        dialect: str = "egy",
+        rules_dir: str | None = None,
+    ):
         self.lang = lang
         self.dialect = normalize_dialect(dialect) if lang == "ar" else "egy"
+        self.rules_dir = rules_dir
         self.classifier = None
         self.verbalizer = None
         self._load_fsts()
@@ -73,6 +86,7 @@ class TextNormalizer:
             
         elif self.lang == "ar":
             d = self.dialect
+            rd = self.rules_dir
             from pynumber_ar.rules.ar.classifier.cardinal import CardinalFst as ArCardinalClassifier
             from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst as ArCardinalVerbalizer
             from pynumber_ar.rules.ar.classifier.ordinal import OrdinalFst as ArOrdinalClassifier
@@ -107,14 +121,14 @@ class TextNormalizer:
                 (w + ArOrdinalClassifier().fst)
             )
             verb_fst = (
-                ArCardinalVerbalizer(dialect=d).fst |
+                ArCardinalVerbalizer(dialect=d, rules_dir=rd).fst |
                 ArOrdinalVerbalizer().fst |
-                ArDecimalVerbalizer(dialect=d).fst |
-                ArMeasureVerbalizer(dialect=d).fst |
-                ArCurrencyVerbalizer(dialect=d).fst |
-                ArTimeVerbalizer(dialect=d).fst |
-                ArDateVerbalizer(dialect=d).fst |
-                ArDigitSeqVerbalizer(dialect=d).fst |
+                ArDecimalVerbalizer(dialect=d, rules_dir=rd).fst |
+                ArMeasureVerbalizer(dialect=d, rules_dir=rd).fst |
+                ArCurrencyVerbalizer(dialect=d, rules_dir=rd).fst |
+                ArTimeVerbalizer(dialect=d, rules_dir=rd).fst |
+                ArDateVerbalizer(dialect=d, rules_dir=rd).fst |
+                ArDigitSeqVerbalizer(dialect=d, rules_dir=rd).fst |
                 ArAlphanumericVerbalizer().fst
             )
             
@@ -124,7 +138,8 @@ class TextNormalizer:
             self.classifier = pynini.optimize(cd_class)
             self.verbalizer = pynini.optimize(cd_verb)
 
-    def normalize(self, text: str) -> str:
+    def normalize_fst(self, text: str) -> str:
+        """Whole-string FST normalization (legacy path)."""
         if not self.classifier or not self.verbalizer:
             return text
 
@@ -133,11 +148,9 @@ class TextNormalizer:
         try:
             tagged = pynini.shortestpath(pynini.escape(text) @ self.classifier)
             result = pynini.shortestpath(tagged @ self.verbalizer).string()
-            internal_tags = (
-                "cardinal {", "ordinal {", "decimal {", "measure {", "currency {",
-                "time {", "date {", "digit_sequence {", "alphanumeric {",
-            )
-            if any(tag in result for tag in internal_tags) and not any(tag in text for tag in internal_tags):
+            if any(tag in result for tag in _INTERNAL_TAGS) and not any(
+                tag in text for tag in _INTERNAL_TAGS
+            ):
                 return text
             return _LAM_FUSION_RE.sub("ل", result)
         except pynini.FstOpError as e:
@@ -146,13 +159,38 @@ class TextNormalizer:
             )
             return text
 
-_default_normalizers: dict[tuple[str, str], TextNormalizer] = {}
+    def normalize(self, text: str, *, mode: str = "auto") -> str:
+        if mode == "auto":
+            mode = "token" if self.lang == "ar" else "fst"
+        if mode == "token":
+            return normalize_by_tokens(self, text)
+        return self.normalize_fst(text)
+
+_default_normalizers: dict[tuple[str, str, str | None], TextNormalizer] = {}
 
 
-def normalize(text: str, lang: str = "en", dialect: str = "egy") -> str:
-    """Normalize text for TTS. Arabic supports dialects: egy, uae, sau."""
+def clear_normalizer_cache() -> None:
+    _default_normalizers.clear()
+
+
+def normalize(
+    text: str,
+    lang: str = "en",
+    dialect: str = "egy",
+    *,
+    preset: str | None = None,
+    mode: str = "auto",
+    rules_dir: str | None = None,
+) -> str:
+    """
+    Normalize text for TTS.
+
+    Arabic uses token-by-token normalization by default (``mode='token'``).
+    Use ``preset='financial'`` for Gulf financial prose (spacing prep + ``uae`` dialect).
+  """
+    text, dialect = apply_preset(text, preset, lang=lang, dialect=dialect)
     d = normalize_dialect(dialect) if lang == "ar" else "egy"
-    key = (lang, d)
+    key = (lang, d, rules_dir)
     if key not in _default_normalizers:
-        _default_normalizers[key] = TextNormalizer(lang=lang, dialect=d)
-    return _default_normalizers[key].normalize(text)
+        _default_normalizers[key] = TextNormalizer(lang=lang, dialect=d, rules_dir=rules_dir)
+    return _default_normalizers[key].normalize(text, mode=mode)

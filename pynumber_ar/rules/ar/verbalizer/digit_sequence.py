@@ -4,10 +4,10 @@ from pynumber_ar.rules.ar.cardinal_builder import build_digit_fst
 from pynumber_ar.rules.ar.verbalizer.cardinal import CardinalVerbalizerFst
 
 class DigitSequenceVerbalizerFst(GraphFst):
-    def __init__(self, dialect: str = "egy"):
+    def __init__(self, dialect: str = "egy", rules_dir: str | None = None):
         super().__init__()
         digit_fst = build_digit_fst(dialect)
-        cardinal = CardinalVerbalizerFst(dialect=dialect)
+        cardinal = CardinalVerbalizerFst(dialect=dialect, rules_dir=rules_dir)
         numbers_fst = cardinal.numbers_fst
 
         prefix = pynini.cross('digit_sequence { value: "', "")

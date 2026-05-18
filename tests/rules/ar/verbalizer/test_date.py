@@ -10,7 +10,7 @@ def verbalizer_fst():
     "input_str, expected",
     [
         (
-            'date { year: "2026" month: "05" day: "17" }',
+            'date { day: "17" month: "05" year: "2026" }',
             "سبعتاشر خمسة ألفين وستة وعشرين",
         ),
     ]

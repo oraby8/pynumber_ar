@@ -6,8 +6,10 @@ Convert written numbers in Arabic and English text into spoken forms suitable fo
 
 - **Arabic** with dialect support: Egyptian (`egy`), UAE (`uae`), Saudi (`sau`)
 - **English** cardinal, ordinal, decimal, currency, measure, time, and date
+- **Token-by-token** Arabic normalization for long financial prose (partial success per number, no whole-paragraph rollback)
 - Sentence-level normalization (numbers inside running text)
 - Thousands separators (`275,000`), percentages, times (`8:15`, `6:45`), dates, phone/order IDs, and more
+- **`preset="financial"`** — spacing cleanup for glued digits/words (Gulf TTS)
 
 ## Installation
 
@@ -31,12 +33,50 @@ With development dependencies:
 pip install -e ".[dev]"
 ```
 
-**Requirements:** Python 3.10+ and `pynini` (OpenGrm).
+**Requirements:** Python 3.10+ and `pynini` (OpenGrm), plus `pyyaml` for rule files.
+
+## Design (inspired by [WeTextProcessing](https://github.com/wenet-e2e/WeTextProcessing))
+
+This library follows the same **tagger → verbalizer** pipeline as [WeTextProcessing](https://github.com/wenet-e2e/WeTextProcessing) / NeMo TN:
+
+| WeTextProcessing | pynumber-ar |
+|------------------|-------------|
+| `Normalizer` / `InverseNormalizer` | `ArabicNormalizer` / `EnglishNormalizer` |
+| `tn/chinese/rules/*.py` | `pynumber_ar/rules/data/*.yaml` (editable without code changes) |
+| `overwrite_cache` / rebuild FSTs | `reload_rules()` after editing YAML |
+| `wetn` CLI | `pynumber-ar-normalize` CLI |
+
+**Extend rules dynamically** — add a line to `pynumber_ar/rules/data/specials.yaml`, then:
+
+```python
+from pynumber_ar import reload_rules
+reload_rules()
+```
+
+Or pass a custom rules directory:
+
+```python
+from pynumber_ar import ArabicNormalizer
+
+tn = ArabicNormalizer(dialect="uae", rules_dir="/path/to/my/rules")
+tn.normalize("510000 درهم")
+```
+
+## Command line
+
+```bash
+pynumber-ar-normalize --text "كسبنا 275000 درهم" --lang ar --dialect uae --preset financial
+```
 
 ## Quick start
 
 ```python
 from pynumber_ar import normalize
+from pynumber_ar.normalizer import ArabicNormalizer
+
+# WeTextProcessing-style class API
+tn = ArabicNormalizer(dialect="uae", preset="financial")
+tn.normalize("كسبنا 275000 درهم")
 
 # English
 normalize("I have 5 apples", lang="en")
@@ -52,6 +92,29 @@ normalize("عندي 15 دقيقة", lang="ar", dialect="uae")
 
 normalize("نسبة النجاح 99%", lang="ar", dialect="sau")
 # → "نسبة النجاح تسعة وتسعين بالمية"
+
+# Long Gulf financial text (token pipeline + spacing prep)
+normalize(long_paragraph, lang="ar", dialect="uae", preset="financial")
+```
+
+## Financial / long Arabic text
+
+Arabic uses a **token pipeline** by default: each number (with optional unit) is verbalized on its own, so one failure does not revert the whole paragraph.
+
+```python
+from pynumber_ar import normalize
+
+text = "برأس مال 275000 درهم ودخل 48500 درهم و3.2مليون إيرادات"
+normalize(text, lang="ar", dialect="uae", preset="financial")
+```
+
+- `preset="financial"` — inserts spaces (`3.2مليون` → `3.2 مليون`, `درهمنصرفه` → `درهم …`)
+- Always set **`dialect="uae"`** or **`"sau"`** for Gulf copy
+
+Force the legacy whole-string FST (English default, or Arabic explicitly):
+
+```python
+normalize(text, lang="ar", dialect="egy", mode="fst")
 ```
 
 ## Dialects
@@ -71,14 +134,16 @@ normalize_dialect("ksa")   # → "sau"
 
 ## API
 
-### `normalize(text, lang="en", dialect="egy")`
+### `normalize(text, lang="en", dialect="egy", *, preset=None, mode="auto")`
 
 Normalize all numbers in `text` for the given language and dialect.
 
 - **`lang`**: `"en"` or `"ar"`
 - **`dialect`**: `"egy"`, `"uae"`, or `"sau"` (Arabic only; ignored for English)
+- **`preset`**: `None` or `"financial"` (spacing prep for Arabic financial prose)
+- **`mode`**: `"auto"` (Arabic → token, English → FST), `"token"`, or `"fst"`
 
-Returns the normalized string. On failure, returns the original text unchanged.
+Arabic token mode leaves individual spans unchanged if they cannot be verbalized; English FST mode may return the full input on failure.
 
 ### `TextNormalizer(lang="en", dialect="egy")`
 
@@ -124,12 +189,17 @@ python demo.py
 
 ```
 pynumber_ar/
-├── engine.py          # TextNormalizer + normalize()
-├── dialects.py        # Dialect codes and aliases
-├── digits.py          # Digit / thousands preprocessing
+├── normalizer.py      # ArabicNormalizer / EnglishNormalizer (main API)
+├── config.py          # NormalizerConfig options
+├── engine.py          # FST tagger + verbalizer
+├── token_pipeline.py  # Per-token normalization (Arabic default)
+├── preprocess.py      # Financial text spacing
+├── cli.py             # pynumber-ar-normalize
 └── rules/
-    ├── ar/            # Arabic classifiers & verbalizers
-    └── en/            # English classifiers & verbalizers
+    ├── data/          # YAML rules (specials, units, scale phrases)
+    ├── registry.py    # Dynamic rule loader
+    ├── ar/            # Arabic FST classifiers & verbalizers
+    └── en/            # English FST classifiers & verbalizers
 tests/
 ```
 
