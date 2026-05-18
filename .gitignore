@@ -1,7 +1,7 @@
 .worktrees/
 .benchmark/
 .pytest_cache/
-docs/
+docs/*
 graphify-out/
 .DS_Store
 .venv/
